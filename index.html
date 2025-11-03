@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>BazarBisa — Toko Online Lokal</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    :root {
+      --bg: #f9fafb; --card: #fff; --accent: #0ea5a4; --accent-dark: #028a87;
+      --muted: #6b7280; --radius: 12px; --shadow: 0 6px 18px rgba(0,0,0,0.06);
+    }
+    * { box-sizing: border-box; font-family: "Poppins", sans-serif; }
+    body { margin: 0; background: linear-gradient(180deg,#f9fafb,#eef2f5); color:#111827; }
+    .wrap { max-width: 1100px; margin: auto; padding: 20px; }
+
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 12px; margin-bottom: 20px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand img { width: 48px; height: 48px; border-radius: 10px; }
+    h1 { margin: 0; font-size: 20px; }
+
+    .search input {
+      padding: 10px 12px; border-radius: var(--radius);
+      border: 1px solid #e5e7eb; width: 260px; transition: 0.2s;
+    }
+    .search input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(14,165,164,0.2);
+    }
+
+    .btn, .ghost {
+      border: none; border-radius: var(--radius); cursor: pointer;
+      font-size: 14px; padding: 10px 14px; display: flex;
+      align-items: center; gap: 6px; transition: 0.2s;
+    }
+    .btn { background: var(--accent); color: white; }
+    .btn:hover { background: var(--accent-dark); }
+    .ghost { background: white; border: 1px solid #e5e7eb; }
+    .ghost:hover { background: #f9fafb; }
+
+    .products {
+      display: grid; grid-template-columns: repeat(auto-fit,minmax(220px,1fr));
+      gap: 16px; margin-top: 20px;
+    }
+    .product {
+      background: var(--card); border-radius: var(--radius);
+      box-shadow: var(--shadow); padding: 12px; text-align: center;
+      transition: transform 0.2s;
+    }
+    .product:hover { transform: translateY(-4px); }
+    .product img {
+      width: 100%; height: 150px; object-fit: cover; border-radius: var(--radius);
+    }
+    .p-title { font-weight: 600; margin: 8px 0 4px; }
+    .p-desc { color: var(--muted); font-size: 13px; margin-bottom: 8px; }
+    .p-row { display: flex; justify-content: space-between; align-items: center; }
+
+    .cart-panel {
+      position: fixed; right: 20px; bottom: 20px; width: 320px;
+      background: var(--card); border-radius: var(--radius);
+      padding: 14px; box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+    }
+    .cart-item { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px dashed #e5e7eb; }
+    .qty button { width: 24px; height: 24px; border: none; border-radius: 6px; background: var(--accent); color: #fff; cursor: pointer; }
+
+    footer { text-align: center; margin-top: 30px; color: var(--muted); font-size: 13px; }
+
+    @media (max-width:880px){ .cart-panel{width:92vw;left:4vw;} }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <img src="https://cdn-icons-png.flaticon.com/512/869/869636.png" alt="logo" />
+        <div>
+          <h1>BazarBisa</h1>
+          <div style="font-size:13px;color:var(--muted)">Belanja cepat — dukung usaha lokal</div>
+        </div>
+      </div>
+
+      <div class="search"><input id="search" placeholder="Cari produk..." /></div>
+
+      <div class="top-actions">
+        <button class="ghost" id="viewOrders"><i class="fa-solid fa-box"></i> Pesanan</button>
+        <button class="btn" id="openCart"><i class="fa-solid fa-cart-shopping"></i> Keranjang (<span id="cartCount">0</span>)</button>
+      </div>
+    </header>
+
+    <div class="products" id="productGrid"></div>
+
+    <div id="cartPanel" class="cart-panel" style="display:none;">
+      <strong>Keranjang</strong>
+      <div id="cartRows"></div>
+      <div style="margin-top:8px;display:flex;justify-content:space-between;"><b>Total</b><span id="cartTotal">Rp0</span></div>
+    </div>
+
+    <footer>© 2025 BazarBisa — Tampilan demo dengan ikon dan gambar.</footer>
+  </div>
+
+  <script>
+    const products = [
+      {id:'p1', name:'Sabun Organik', price:29000, desc:'Sabun alami segar', img:'https://cdn.pixabay.com/photo/2017/08/10/07/32/soap-2624987_960_720.jpg'},
+      {id:'p2', name:'Tas Kanvas Eco', price:125000, desc:'Tas kanvas minimalis', img:'https://cdn.pixabay.com/photo/2017/08/06/22/01/bag-2590140_960_720.jpg'},
+      {id:'p3', name:'Headphone Bluetooth', price:399000, desc:'Suara jernih', img:'https://cdn.pixabay.com/photo/2016/11/29/10/07/headphones-1868612_960_720.jpg'}
+    ];
+    const grid=document.getElementById('productGrid');
+    const cartCount=document.getElementById('cartCount');
+    const cartRows=document.getElementById('cartRows');
+    const cartTotal=document.getElementById('cartTotal');
+    let cart=JSON.parse(localStorage.getItem('cart')||'{}');
+
+    function priceFmt(n){return'Rp'+n.toString().replace(/\B(?=(\d{3})+(?!\d))/g,'.');}
+    function renderProducts(){
+      grid.innerHTML='';
+      products.forEach(p=>{
+        const el=document.createElement('div');
+        el.className='product';
+        el.innerHTML=`
+          <img src="${p.img}" alt="${p.name}">
+          <div class="p-title">${p.name}</div>
+          <div class="p-desc">${p.desc}</div>
+          <div class="p-row">
+            <strong>${priceFmt(p.price)}</strong>
+            <button class="btn" onclick="addToCart('${p.id}')"><i class='fa-solid fa-plus'></i> Tambah</button>
+          </div>`;
+        grid.appendChild(el);
+      });
+    }
+    function addToCart(id){
+      const p=products.find(x=>x.id===id);
+      if(!cart[id])cart[id]={item:p,qty:0};
+      cart[id].qty++;
+      saveCart(); renderCart();
+    }
+    function saveCart(){localStorage.setItem('cart',JSON.stringify(cart));}
+    function renderCart(){
+      cartRows.innerHTML=''; let total=0,cnt=0;
+      Object.keys(cart).forEach(k=>{
+        const c=cart[k];
+        cartRows.innerHTML+=`<div class='cart-item'>
+          <span>${c.item.name} x${c.qty}</span>
+          <div class='qty'>
+            <button onclick="changeQty('${k}',-1)">-</button>
+            <button onclick="changeQty('${k}',1)">+</button>
+          </div>
+        </div>`;
+        total+=c.item.price*c.qty; cnt+=c.qty;
+      });
+      cartCount.textContent=cnt; cartTotal.textContent=priceFmt(total);
+      document.getElementById('cartPanel').style.display=cnt>0?'block':'none';
+    }
+    function changeQty(k,d){if(!cart[k])return;cart[k].qty+=d;if(cart[k].qty<=0)delete cart[k];saveCart();renderCart();}
+    renderProducts(); renderCart();
+  </script>
+</body>
+</html>
